@@ -99,7 +99,7 @@ npm run test:integration  # builds, boots the real app against a throwaway copy 
 npm run check             # types (a Vite build does not fail on type errors)
 ```
 
-Local mode (no GitHub App configured) reads and writes the working tree and keeps state in `admin/.state/`; `ALLOW_DEV_LOGIN=1` in `admin/.env` skips the passkey. Saving an article in local dev really changes `content/` — review `git diff` before committing.
+Local mode (no GitHub App configured) reads and writes the working tree and keeps state in `admin/.state/`; `ALLOW_DEV_LOGIN=1` in `admin/.env` skips the passkey under `npm run dev` only (a `vite build` has no dev-login). The dev server signs sessions with `DEV_SESSION_SECRET`, never the production `SESSION_SECRET` that `create-container.sh` reads from the same file, and sessions carry their origin as the JWT audience (`auth/tokens.ts`). Saving an article in local dev really changes `content/` — review `git diff` before committing.
 
 **How the server code is laid out, and why.** Every hard piece of logic lives in a **pure module** — no `$env`, no repo, no network — paired with a thin module that does the talking:
 
@@ -111,7 +111,7 @@ Local mode (no GitHub App configured) reads and writes the working tree and keep
 | `src/lib/newsletter-email.ts` | `integrations/resend.ts` |
 | `translate/markdown-xml.ts` | `integrations/deepl.ts` |
 | `seo/rules.ts` | `seo/preflight.ts` |
-| `auth/access.ts`, `auth/ratelimit.ts` | `auth/session.ts`, `auth/state.ts` |
+| `auth/access.ts`, `auth/ratelimit.ts`, `auth/tokens.ts`, `auth/enroll-rules.ts` | `auth/session.ts`, `auth/challenge.ts`, `auth/enroll.ts`, `auth/state.ts` |
 | `content/revisions.ts` | `content/repo.ts` (`history`, `readTextAt`), `content/history.ts` |
 | `content/redirects.ts` | `routes/(app)/redirects` |
 | `content/site-params.ts`, `content/site-files.ts` | `routes/(app)/settings` |

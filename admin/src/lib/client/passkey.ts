@@ -17,8 +17,9 @@ export async function login(): Promise<void> {
 	await post('/api/auth/verify', response);
 }
 
-export async function enroll(label: string, search: string): Promise<void> {
-	const options = await post(`/api/auth/enroll-options${search}`);
+/** `token` is the bootstrap token on a first run, sent in the body and never in the URL. */
+export async function enroll(label: string, token = ''): Promise<void> {
+	const options = await post('/api/auth/enroll-options', { token });
 	const response = await startRegistration({ optionsJSON: options });
-	await post(`/api/auth/enroll-verify${search}`, { ...response, label });
+	await post('/api/auth/enroll-verify', { ...response, label, token });
 }

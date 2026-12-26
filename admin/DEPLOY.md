@@ -179,11 +179,17 @@ Things worth knowing:
 In order of escalation:
 
 1. Sign in with your second passkey (enrol one on your phone on day one).
-2. Rotate `BOOTSTRAP_TOKEN` in `.env`, re-run `create-container.sh`, then open
-   `https://admin.loconsole.eu/enroll?t=<new token>`.
-3. Last resort: delete `auth/credentials.json` from the
-   `loconsole-admin-state` bucket in the Scaleway console. The portal reverts to
-   first-run enrolment, still gated on the bootstrap token.
+2. Delete `auth/credentials.json` from the `loconsole-admin-state` bucket in
+   the Scaleway console. The portal reverts to first-run enrolment: open
+   `https://admin.loconsole.eu/enroll` and type `BOOTSTRAP_TOKEN` into the page.
+   If the token may have leaked, rotate it in `.env` and re-run
+   `create-container.sh` first.
+
+The bootstrap token only works while no passkey exists, so it cannot add a
+passkey beside yours, and it is never put in a URL. Enrolling without a session
+signs out every earlier session and, when `ALERT_EMAIL` is set, emails you. With
+no `BOOTSTRAP_TOKEN` configured, the deployed portal refuses first-run
+enrolment altogether.
 
 Nothing in that ladder depends on email, GitHub, or this laptop.
 

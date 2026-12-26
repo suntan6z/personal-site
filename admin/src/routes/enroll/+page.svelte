@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { enroll } from '$lib/client/passkey';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 
 	let { data } = $props();
 	let label = $state('');
+	let token = $state('');
 	let busy = $state(false);
 	let err = $state('');
 
@@ -15,7 +15,7 @@
 		busy = true;
 		err = '';
 		try {
-			await enroll(label.trim() || suggested(), page.url.search);
+			await enroll(label.trim() || suggested(), token.trim());
 			await goto('/', { invalidateAll: true });
 		} catch (e) {
 			err = e instanceof Error ? e.message : String(e);
@@ -47,11 +47,18 @@
 		</p>
 	{/if}
 
+	{#if data.needsToken}
+		<label>
+			Bootstrap token
+			<input type="password" bind:value={token} autocomplete="off" spellcheck="false" />
+		</label>
+	{/if}
+
 	<label>
 		Name this device
 		<input bind:value={label} placeholder={typeof navigator !== 'undefined' ? suggested() : 'Mac'} />
 	</label>
-	<button class="btn-primary" onclick={add} disabled={busy}>{busy ? 'Waiting for passkey…' : 'Create passkey'}</button>
+	<button class="btn-primary" onclick={add} disabled={busy || (data.needsToken && !token.trim())}>{busy ? 'Waiting for passkey…' : 'Create passkey'}</button>
 	{#if err}<p class="err">{err}</p>{/if}
 	</div></div>
 </main>
