@@ -1,7 +1,7 @@
-import { SignJWT, jwtVerify } from 'jose';
 import type { Cookies } from '@sveltejs/kit';
 import { auth } from '../env.ts';
 import { readAuthState } from './state.ts';
+import { signSession, verifySession, type TokenKey } from './tokens.ts';
 
 export interface Session {
 	sub: string;
@@ -10,15 +10,10 @@ export interface Session {
 
 const COOKIE = 'session';
 const MAX_AGE = 60 * 60 * 24 * 14; // 14 days
-const secret = () => new TextEncoder().encode(auth.sessionSecret);
+const key = (): TokenKey => ({ secret: auth.sessionSecret, audience: auth.origin });
 
 export async function issueSession(cookies: Cookies, epoch: number): Promise<void> {
-	const token = await new SignJWT({ epoch })
-		.setProtectedHeader({ alg: 'HS256' })
-		.setSubject('lorenzo')
-		.setIssuedAt()
-		.setExpirationTime(`${MAX_AGE}s`)
-		.sign(secret());
+	const token = await signSession(key(), epoch, MAX_AGE);
 
 	cookies.set(COOKIE, token, {
 		path: '/',
@@ -34,15 +29,11 @@ export async function issueSession(cookies: Cookies, epoch: number): Promise<voi
 export async function readSession(cookies: Cookies): Promise<Session | null> {
 	const token = cookies.get(COOKIE);
 	if (!token) return null;
-	try {
-		const { payload } = await jwtVerify(token, secret());
-		const epoch = Number(payload.epoch);
-		// Reject tokens issued before the last "sign out everywhere".
-		if ((await readAuthState()).epoch !== epoch) return null;
-		return { sub: String(payload.sub), epoch };
-	} catch {
-		return null;
-	}
+	const claims = await verifySession(key(), token);
+	if (!claims) return null;
+	// Reject tokens issued before the last "sign out everywhere".
+	if ((await readAuthState()).epoch !== claims.epoch) return null;
+	return claims;
 }
 
 export function clearSession(cookies: Cookies): void {

@@ -1,6 +1,6 @@
-import { SignJWT, jwtVerify } from 'jose';
 import type { Cookies } from '@sveltejs/kit';
 import { auth } from '../env.ts';
+import { signChallenge, verifyChallenge, type ChallengePurpose, type TokenKey } from './tokens.ts';
 
 /**
  * The WebAuthn challenge is carried in a short-lived signed cookie rather than
@@ -11,18 +11,10 @@ import { auth } from '../env.ts';
 
 const COOKIE = 'webauthn-challenge';
 const MAX_AGE = 120;
-const secret = () => new TextEncoder().encode(auth.sessionSecret);
+const key = (): TokenKey => ({ secret: auth.sessionSecret, audience: auth.origin });
 
-export async function stashChallenge(
-	cookies: Cookies,
-	challenge: string,
-	purpose: 'login' | 'enroll'
-): Promise<void> {
-	const token = await new SignJWT({ challenge, purpose })
-		.setProtectedHeader({ alg: 'HS256' })
-		.setIssuedAt()
-		.setExpirationTime(`${MAX_AGE}s`)
-		.sign(secret());
+export async function stashChallenge(cookies: Cookies, challenge: string, purpose: ChallengePurpose): Promise<void> {
+	const token = await signChallenge(key(), challenge, purpose, MAX_AGE);
 
 	cookies.set(COOKIE, token, {
 		path: '/',
@@ -33,18 +25,9 @@ export async function stashChallenge(
 	});
 }
 
-export async function takeChallenge(
-	cookies: Cookies,
-	purpose: 'login' | 'enroll'
-): Promise<string | null> {
+export async function takeChallenge(cookies: Cookies, purpose: ChallengePurpose): Promise<string | null> {
 	const token = cookies.get(COOKIE);
 	if (!token) return null;
 	cookies.delete(COOKIE, { path: '/' });
-	try {
-		const { payload } = await jwtVerify(token, secret());
-		if (payload.purpose !== purpose) return null;
-		return String(payload.challenge);
-	} catch {
-		return null;
-	}
+	return verifyChallenge(key(), token, purpose);
 }

@@ -2,8 +2,10 @@ import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startPortal, startFakeDeepL, type Portal, type FakeDeepL } from './harness.ts';
+import { SignJWT } from 'jose';
+import { startPortal, startFakeDeepL, SESSION_SECRET, type Portal, type FakeDeepL } from './harness.ts';
 import { FrontMatter } from '../../src/lib/server/content/frontmatter.ts';
+import { signSession } from '../../src/lib/server/auth/tokens.ts';
 
 let portal: Portal;
 let cookie: string;
@@ -19,7 +21,9 @@ before(async () => {
 			// that answers correctly, one address nothing listens on.
 			CONTACT_FN_URL: deepl.url,
 			NEWSLETTER_FN_URL: 'http://127.0.0.1:1',
-			CRON_TOKEN: 'integration-cron-token'
+			CRON_TOKEN: 'integration-cron-token',
+			// Set on purpose: a production build must ignore it.
+			ALLOW_DEV_LOGIN: '1'
 		}
 	});
 	cookie = await portal.signIn();
@@ -113,6 +117,29 @@ describe('access control on the running app', () => {
 
 	test('a forged session cookie is rejected', async () => {
 		const r = await portal.get('/posts', { cookie: 'session=eyJhbGciOiJIUzI1NiJ9.eyJlcG9jaCI6MX0.forged' });
+		assert.equal(r.status, 303);
+	});
+
+	test('dev-login does not exist in a production build, even in local mode with the flag set', async () => {
+		const r = await portal.get('/api/auth/dev-login');
+		assert.equal(r.status, 404);
+		assert.equal(r.headers.get('set-cookie'), null);
+	});
+
+	test('a session signed with the right secret for another origin is refused', async () => {
+		const token = await signSession({ secret: SESSION_SECRET, audience: 'https://admin.loconsole.eu' }, 1, 3600);
+		const r = await portal.get('/posts', { cookie: `session=${token}` });
+		assert.equal(r.status, 303);
+	});
+
+	test('a session in the format from before audiences is refused', async () => {
+		const legacy = await new SignJWT({ epoch: 1 })
+			.setProtectedHeader({ alg: 'HS256' })
+			.setSubject('lorenzo')
+			.setIssuedAt()
+			.setExpirationTime('1h')
+			.sign(new TextEncoder().encode(SESSION_SECRET));
+		const r = await portal.get('/posts', { cookie: `session=${legacy}` });
 		assert.equal(r.status, 303);
 	});
 

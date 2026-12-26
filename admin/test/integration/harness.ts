@@ -17,9 +17,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parse as devalueParse } from 'devalue';
+import { signSession } from '../../src/lib/server/auth/tokens.ts';
 
 const ADMIN = path.resolve(import.meta.dirname, '..', '..');
 const REPO = path.resolve(ADMIN, '..');
+export const SESSION_SECRET = 'integration-tests-only-not-a-real-secret';
 
 /** What each test run gets its own copy of. Markdown only, plus a couple of small images. */
 function seedSite(root: string) {
@@ -167,10 +169,9 @@ export async function startPortal(opts: { env?: Record<string, string> } = {}): 
 			HOST: '127.0.0.1',
 			ORIGIN: url,
 			ADMIN_MODE: 'local',
-			ALLOW_DEV_LOGIN: '1',
 			SITE_ROOT: root,
 			LOCAL_STATE_DIR: state,
-			SESSION_SECRET: 'integration-tests-only-not-a-real-secret',
+			SESSION_SECRET,
 			BODY_SIZE_LIMIT: '12M',
 			// Deliberately no GH_*, BING_*, RESEND_*: nothing can reach a real service.
 			// DeepL, when a test wants it, is the local stand-in above.
@@ -207,10 +208,12 @@ export async function startPortal(opts: { env?: Record<string, string> } = {}): 
 			fs.rmSync(state, { recursive: true, force: true });
 		},
 		async signIn() {
-			const r = await fetch(`${url}/api/auth/dev-login`, { redirect: 'manual' });
-			const cookie = r.headers.get('set-cookie')?.match(/session=[^;]+/)?.[0];
-			if (!cookie) throw new Error('dev-login did not issue a session');
-			return cookie;
+			// A production build has no dev-login, and a passkey ceremony needs an
+			// authenticator: sign the cookie the way the portal does, with its secret,
+			// its origin and the current epoch.
+			const creds = path.join(state, 'auth', 'credentials.json');
+			const epoch = fs.existsSync(creds) ? JSON.parse(fs.readFileSync(creds, 'utf8')).epoch : 1;
+			return `session=${await signSession({ secret: SESSION_SECRET, audience: url }, epoch, 3600)}`;
 		},
 		get(p, opts = {}) {
 			return fetch(`${url}${p}`, {

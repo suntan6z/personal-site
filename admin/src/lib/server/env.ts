@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 
 /**
@@ -74,12 +75,17 @@ export const auth = {
 	rpName: 'loconsole admin',
 	origin: optional('ORIGIN', IS_LOCAL ? 'http://localhost:5180' : 'https://admin.loconsole.eu'),
 	/**
-	 * In local mode a fixed dev secret keeps sessions stable across restarts.
-	 * In deployed mode this must be a real 32-byte secret or startup fails.
+	 * `vite dev` signs with DEV_SESSION_SECRET and never reads SESSION_SECRET:
+	 * admin/.env also holds the production secret, for create-container.sh, and
+	 * a dev server signing with it could mint cookies the deployed portal would
+	 * accept. In local mode a fixed dev secret keeps sessions stable across
+	 * restarts. In deployed mode this must be a real 32-byte secret or startup fails.
 	 */
-	sessionSecret: IS_LOCAL
-		? optional('SESSION_SECRET', 'dev-only-insecure-session-secret-32b')
-		: required('SESSION_SECRET'),
+	sessionSecret: dev
+		? optional('DEV_SESSION_SECRET', 'dev-only-insecure-session-secret-32b')
+		: IS_LOCAL
+			? optional('SESSION_SECRET', 'dev-only-insecure-session-secret-32b')
+			: required('SESSION_SECRET'),
 	/** Gates first-run passkey enrolment. Absent in local mode = enrolment open. */
 	bootstrapToken: optional('BOOTSTRAP_TOKEN'),
 	/**

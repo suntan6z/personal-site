@@ -25,7 +25,7 @@ npm run dev        # http://localhost:5180
 
 The dev server runs in **local mode**: it reads and writes this working tree directly, instead of committing to GitHub. Saving an article really does change `content/` — check `git diff` before committing. Its own state (drafts, sessions) goes to `admin/.state/`.
 
-Set `ALLOW_DEV_LOGIN=1` in `admin/.env` to skip the passkey locally; it is ignored unless the portal is in local mode, so it cannot affect the deployed container.
+Set `ALLOW_DEV_LOGIN=1` in `admin/.env` to skip the passkey locally. It works only under `npm run dev` in local mode: a `vite build` (the deployed image, and `node build`) has no dev-login at all. The dev server signs sessions with `DEV_SESSION_SECRET` from `admin/.env`, never with `SESSION_SECRET` (the production one, which `create-container.sh` reads from the same file), and every session names the origin it was issued for, so a cookie from localhost is refused by the deployed portal.
 
 ```bash
 npm test                  # unit tests, incl. a front-matter round-trip over every real article

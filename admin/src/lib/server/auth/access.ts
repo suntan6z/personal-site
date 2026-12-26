@@ -27,7 +27,7 @@ const PUBLIC: RegExp[] = [
 	/^\/enroll\/__data\.json$/,
 	// The WebAuthn ceremony itself, and signing out. Each is safe unauthenticated:
 	// options/verify need a valid passkey, enroll-* re-check assertMayEnroll,
-	// and dev-login is gated on local mode plus an explicit flag.
+	// and dev-login answers only on a local dev server with an explicit flag.
 	/^\/api\/auth\/(options|verify|enroll-options|enroll-verify|logout|dev-login)\/?$/,
 	// The scheduled-publish runner, which a scheduler calls with a bearer token
 	// because it cannot hold a passkey. It takes no parameters and only carries
