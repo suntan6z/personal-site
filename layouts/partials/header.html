@@ -176,68 +176,56 @@ window.I18N = Object.assign(window.I18N || {}, {{ (dict
   "countOf"          (i18n "count_of")
 ) | jsonify | safeJS }});
 
-const searchIndex = [
-  {{ range where .Site.RegularPages "Section" "blog" }}
-  {
-    title:     {{ .Title | jsonify | safeJS }},
-    url:       {{ .Permalink | jsonify | safeJS }},
-    type:      "article",
-    category:  {{ .Params.category | jsonify | safeJS }},
-    categoryLabel: {{ partial "category-label.html" .Params.category | jsonify | safeJS }},
-    tags:      {{ .Params.tags | jsonify | safeJS }},
-    author:    {{ .Params.author | default "Lorenzo Loconsole" | jsonify | safeJS }},
-    date:      {{ .Date | time.Format ":date_medium" | jsonify | safeJS }},
-    dateISO:   {{ .Date.Format "2006-01-02" | jsonify | safeJS }},
-    year:      {{ .Date.Format "2006" | jsonify | safeJS }},
-    wordCount: {{ .WordCount }},
-    {{- /* A stub flagged `untranslated: true` has an empty .Summary, which would
-           render a blank result. Say why instead — the result stays findable and
-           the page it opens explains where to read the article. */ -}}
-    excerpt:   {{ if .Params.untranslated }}{{ replace (i18n "not_yet_translated") "%lang%" $.Site.Language.Label | jsonify | safeJS }}{{ else }}{{ .Summary | replaceRE "<h[1-6][^>]*>.*?</h[1-6]>" "" | replaceRE "<[^>]+>" "" | htmlUnescape | plainify | truncate 220 | jsonify | safeJS }}{{ end }},
-    body:      {{ .Plain | htmlUnescape | truncate 8000 "" | jsonify | safeJS }}
-  },
-  {{ end }}
-  {{ range where .Site.RegularPages "Section" "ne" "blog" }}
-  {
-    title:     {{ .Title | jsonify | safeJS }},
-    url:       {{ .Permalink | jsonify | safeJS }},
-    type:      "page",
-    category:  "Page",
-    categoryLabel: "Page",
-    tags:      "",
-    author:    "Lorenzo Loconsole",
-    date:      "",
-    dateISO:   "",
-    year:      "",
-    wordCount: {{ .WordCount }},
-    excerpt:   {{ .Summary | plainify | truncate 220 | jsonify | safeJS }},
-    body:      {{ .Plain | htmlUnescape | truncate 8000 "" | jsonify | safeJS }}
-  },
-  {{ end }}
-];
+/* The index is layouts/index.searchindex.json, one file per language, fetched
+   the first time search opens rather than inlined into every page. */
+const SEARCH_INDEX_URL = {{ "search-index.json" | relLangURL }};
+let searchIndex = [];
+let searchReady = false;
+let searchLoading = null;
+let catLabelMap = {};      /* localized category labels (filter keys stay the English value) */
+let searchVocab = new Map();
+let allCategories = [];
+let allYears = [];
 
-/* read time in minutes from word count. wordCount 0 means an untranslated stub
-   with no body — leave readMin null so the result doesn't claim "1 min read". */
-searchIndex.forEach(p => { p.readMin = p.wordCount ? Math.max(1, Math.round(p.wordCount / 200)) : null; });
+function loadSearchIndex() {
+  if (!searchLoading) {
+    searchLoading = fetch(SEARCH_INDEX_URL)
+      .then(r => { if (!r.ok) throw new Error('search index ' + r.status); return r.json(); })
+      .then(items => { prepareSearchIndex(items); return true; })
+      .catch(() => { searchLoading = null; return false; });
+  }
+  return searchLoading;
+}
 
-/* category label map for localized display (filter keys stay the English value) */
-const catLabelMap = {};
-searchIndex.forEach(p => { if (p.category) catLabelMap[p.category] = p.categoryLabel || p.category; });
+function prepareSearchIndex(items) {
+  searchIndex = Array.isArray(items) ? items : [];
+  /* read time in minutes from word count. wordCount 0 means an untranslated stub
+     with no body — leave readMin null so the result doesn't claim "1 min read". */
+  searchIndex.forEach(p => { p.readMin = p.wordCount ? Math.max(1, Math.round(p.wordCount / 200)) : null; });
+  catLabelMap = {};
+  searchIndex.forEach(p => { if (p.category) catLabelMap[p.category] = p.categoryLabel || p.category; });
+  /* spell-correction vocabulary: every word >= 4 chars from titles, categories and bodies, with frequency */
+  searchVocab = new Map();
+  searchIndex.forEach(p => {
+    const text = ((p.title || '') + ' ' + (p.category || '') + ' ' + (p.body || '')).toLowerCase();
+    (text.match(/[a-zà-ÿ0-9]+/g) || []).forEach(w => {
+      if (w.length >= 4) searchVocab.set(w, (searchVocab.get(w) || 0) + 1);
+    });
+  });
+  allCategories = [...new Set(searchIndex.map(p => p.category).filter(Boolean))].sort();
+  allYears      = [...new Set(searchIndex.map(p => p.year).filter(Boolean))].sort();
+  searchReady = true;
+}
+
+/* Everything written into innerHTML below goes through esc(): titles and bodies
+   are the articles' own text, code samples included, and must stay text. */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 /* ═══════════════════════════════════════════════════
    SPELL-CORRECTION  ("did you mean …")
 ═══════════════════════════════════════════════════ */
-/* vocabulary: every word >= 4 chars from titles, categories and bodies, with frequency */
-const searchVocab = (() => {
-  const freq = new Map();
-  searchIndex.forEach(p => {
-    const text = ((p.title || '') + ' ' + (p.category || '') + ' ' + (p.body || '')).toLowerCase();
-    (text.match(/[a-zà-ÿ0-9]+/g) || []).forEach(w => {
-      if (w.length >= 4) freq.set(w, (freq.get(w) || 0) + 1);
-    });
-  });
-  return freq;
-})();
 
 function levenshtein(a, b) {
   const m = a.length, n = b.length;
@@ -284,9 +272,6 @@ function applySuggestion(s) {
 /* ═══════════════════════════════════════════════════
    FILTER STATE
 ═══════════════════════════════════════════════════ */
-const allCategories = [...new Set(searchIndex.map(p => p.category).filter(Boolean))].sort();
-const allYears      = [...new Set(searchIndex.map(p => p.year).filter(Boolean))].sort();
-
 const F = {               // active filters
   categories: [],         // [] = all
   yearFrom:   '',
@@ -306,12 +291,15 @@ function activeFilterCount() {
 ═══════════════════════════════════════════════════ */
 function escRE(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+/* Escaped HTML of `text`, with the query's terms marked. Split on the raw text
+   first, so a term can never match inside an entity that escaping produced. */
 function hl(text, q) {
-  if (!q || !text) return text || '';
-  const terms = q.split(/\s+/).filter(Boolean).map(escRE);
-  if (!terms.length) return text;
-  return text.replace(new RegExp('(' + terms.join('|') + ')', 'gi'),
-    '<mark style="background:hsl(350 45% 40%/0.18);color:inherit;border-radius:2px;padding:0 2px">$1</mark>');
+  if (!text) return '';
+  const terms = (q || '').split(/\s+/).filter(Boolean).map(escRE);
+  if (!terms.length) return esc(text);
+  return text.split(new RegExp('(' + terms.join('|') + ')', 'gi')).map((part, i) => i % 2
+    ? '<mark style="background:hsl(350 45% 40%/0.18);color:inherit;border-radius:2px;padding:0 2px">' + esc(part) + '</mark>'
+    : esc(part)).join('');
 }
 
 function snippet(text, q, r) {
@@ -379,6 +367,10 @@ function openSearch() {
   initPanel();
   renderActiveTags();
   renderResults('');
+  if (!searchReady) loadSearchIndex().then(() => {
+    initPanel();
+    renderResults(document.getElementById('search-input').value);
+  });
 }
 
 function closeSearch() {
@@ -393,11 +385,11 @@ function initPanel() {
   const catEl = document.getElementById('fp-categories');
   catEl.innerHTML = allCategories.map(c => {
     const active = F.categories.includes(c);
-    return `<button onclick="toggleCategory(${JSON.stringify(c)})"
+    return `<button onclick="toggleCategory(${esc(JSON.stringify(c))})"
       class="fp-cat-btn${active ? ' fp-cat-active' : ''}"
       style="padding:0.25rem 0.75rem;border-radius:2rem;border:1px solid ${active ? 'var(--primary)' : 'var(--border)'};
       background:${active ? 'var(--primary)' : 'transparent'};color:${active ? 'var(--primary-foreground)' : 'var(--muted-foreground)'};
-      font-size:0.75rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s">${catLabelMap[c]||c}</button>`;
+      font-size:0.75rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:all 0.15s">${esc(catLabelMap[c]||c)}</button>`;
   }).join('');
 
   /* Year dropdowns */
@@ -406,7 +398,7 @@ function initPanel() {
   [fromEl, toEl].forEach(el => {
     const cur = el.value;
     el.innerHTML = '<option value="">' + I18N.anyYear + '</option>' +
-      allYears.map(y => `<option value="${y}"${y === cur ? ' selected' : ''}>${y}</option>`).join('');
+      allYears.map(y => `<option value="${esc(y)}"${y === cur ? ' selected' : ''}>${esc(y)}</option>`).join('');
   });
   fromEl.value = F.yearFrom;
   toEl.value   = F.yearTo;
@@ -493,7 +485,7 @@ function renderActiveTags() {
   if (!panelOpen && tags.length) {
     bar.style.display = 'flex';
     bar.innerHTML = tags.map((t,i) => `<span style="display:inline-flex;align-items:center;gap:0.3rem;padding:0.2rem 0.6rem;border-radius:2rem;border:1px solid var(--primary);font-size:0.72rem;color:var(--primary);background:hsl(350 45% 40%/0.07)">
-      ${t.label}
+      ${esc(t.label)}
       <button onclick="_clearTag(${i})" style="background:none;border:none;cursor:pointer;color:var(--primary);padding:0;line-height:1;font-size:1rem">×</button>
     </span>`).join('');
     window._tagClears = tags.map(t => t.clear);
@@ -522,6 +514,9 @@ function renderResults(query) {
   /* Static Pages quick-links only show in the no-query nav state */
   pagesGroup.style.display = (!hasFilters && !q) ? 'flex' : 'none';
 
+  /* Until the index arrives there is nothing to list (openSearch renders again then) */
+  if (!searchReady) { articlesEl.innerHTML = ''; return; }
+
   /* Filter pass */
   let results = searchIndex.filter(matchesFilters);
 
@@ -542,8 +537,8 @@ function renderResults(query) {
     const suggestion = q ? didYouMean(q) : null;
     articlesEl.innerHTML = `<div style="padding:2rem 0.75rem;text-align:center">
       <p style="font-size:1.4rem;margin-bottom:0.5rem">🔍</p>
-      <p style="font-size:0.875rem;color:var(--muted-foreground)">${I18N.noResults}${q ? ' <strong>' + q + '</strong>' : ''}${hasFilters ? ' ' + I18N.withFilters : ''}.</p>
-      ${suggestion ? `<p style="font-size:0.9rem;color:var(--foreground);margin-top:0.75rem">${I18N.didYouMean} <button onclick="applySuggestion('${suggestion}')" style="background:none;border:none;cursor:pointer;color:var(--primary);font-weight:600;font-style:italic;padding:0;font-size:0.9rem">${suggestion}</button>?</p>` : ''}
+      <p style="font-size:0.875rem;color:var(--muted-foreground)">${I18N.noResults}${q ? ' <strong>' + esc(q) + '</strong>' : ''}${hasFilters ? ' ' + I18N.withFilters : ''}.</p>
+      ${suggestion ? `<p style="font-size:0.9rem;color:var(--foreground);margin-top:0.75rem">${I18N.didYouMean} <button onclick="applySuggestion(${esc(JSON.stringify(suggestion))})" style="background:none;border:none;cursor:pointer;color:var(--primary);font-weight:600;font-style:italic;padding:0;font-size:0.9rem">${esc(suggestion)}</button>?</p>` : ''}
       ${hasFilters ? `<button onclick="clearFilters()" style="margin-top:0.75rem;font-size:0.8rem;color:var(--primary);background:none;border:none;cursor:pointer;text-decoration:underline">${I18N.clearAllFilters}</button>` : ''}
     </div>`;
     return;
@@ -561,15 +556,15 @@ function renderResults(query) {
       </p>
       ${shown.map(p => {
         const snip = q ? bestSnippet(p, q) : (p.excerpt || '').slice(0, 130);
-        return `<a href="${p.url}" onclick="closeSearch()" style="display:flex;align-items:flex-start;gap:0.625rem;padding:0.55rem 0.75rem;border-radius:0.5rem;color:var(--foreground);font-size:0.875rem;text-decoration:none;transition:background 0.12s"
+        return `<a href="${esc(p.url)}" onclick="closeSearch()" style="display:flex;align-items:flex-start;gap:0.625rem;padding:0.55rem 0.75rem;border-radius:0.5rem;color:var(--foreground);font-size:0.875rem;text-decoration:none;transition:background 0.12s"
           onmouseover="this.style.background='var(--accent)'" onmouseout="this.style.background=''">
           ${fileIcon}
           <div style="min-width:0;flex:1">
             <div style="font-weight:600;line-height:1.3;margin-bottom:0.25rem">${hl(p.title, q)}</div>
             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:${snip?'0.25rem':'0'}">
-              ${p.category ? `<span style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--primary)">${p.categoryLabel||p.category}</span>` : ''}
-              ${p.date ? `<span style="display:flex;align-items:center;gap:0.2rem;font-size:0.7rem;color:var(--muted-foreground)">${calIcon} ${p.date}</span>` : ''}
-              ${p.type === 'article' && p.readMin ? `<span style="display:flex;align-items:center;gap:0.2rem;font-size:0.7rem;color:var(--muted-foreground)">${clockIcon} ${p.readMin} ${I18N.minRead}</span>` : ''}
+              ${p.category ? `<span style="font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--primary)">${esc(p.categoryLabel||p.category)}</span>` : ''}
+              ${p.date ? `<span style="display:flex;align-items:center;gap:0.2rem;font-size:0.7rem;color:var(--muted-foreground)">${calIcon} ${esc(p.date)}</span>` : ''}
+              ${p.type === 'article' && p.readMin ? `<span style="display:flex;align-items:center;gap:0.2rem;font-size:0.7rem;color:var(--muted-foreground)">${clockIcon} ${esc(p.readMin)} ${I18N.minRead}</span>` : ''}
             </div>
             ${snip ? `<div style="font-size:0.78rem;color:var(--muted-foreground);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5">${hl(snip, q)}</div>` : ''}
           </div>

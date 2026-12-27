@@ -161,7 +161,7 @@ disableKinds = ["taxonomy", "term"]
 enableRobotsTXT = true
 
 [outputs]
-  home = ["HTML", "Sitemap", "ROBOTS", "BUILDINFO"]
+  home = ["HTML", "Sitemap", "ROBOTS", "BUILDINFO", "SEARCHINDEX"]
   section = ["HTML", "RSS"]
 
 [mediaTypes]
@@ -190,5 +190,12 @@ enableRobotsTXT = true
   [outputFormats.BUILDINFO]
     mediaType = "application/json"
     baseName = "build-info"
+    isPlainText = true
+    notAlternative = true
+  # The search modal's index, fetched when search opens (partials/header.html),
+  # from /<lang>/search-index.json. Rendered by layouts/index.searchindex.json.
+  [outputFormats.SEARCHINDEX]
+    mediaType = "application/json"
+    baseName = "search-index"
     isPlainText = true
     notAlternative = true
