@@ -1,7 +1,7 @@
 ---
 title: "Informativa sulla privacy"
 description: "Informativa sulla privacy del sito personale di Lorenzo Loconsole. Scopri come vengono gestiti i tuoi dati, i cookie e i tuoi diritti ai sensi del GDPR."
-lastmod: 2026-10-19
+lastmod: 2026-12-27
 ---
 <div>
   <section class="page-header">
@@ -10,7 +10,7 @@ lastmod: 2026-10-19
         <div style="margin-bottom:0.75rem"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary);flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <h1>Informativa sulla <span class="text-gradient">privacy</span></h1>
         <p class="page-lede">La tua privacy è importante. Questa informativa spiega quali dati raccolgo e come li utilizzo.</p>
-        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Ultimo aggiornamento: 19 ottobre 2026</p>
+        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Ultimo aggiornamento: 27 dicembre 2026</p>
       </div>
     </div>
   </section>
@@ -59,7 +59,7 @@ lastmod: 2026-10-19
         </section>
         <section>
           <h2 style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;margin-bottom:1rem">Analisi del traffico</h2>
-          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Questo sito utilizza <strong style="color:var(--foreground)">Litlyx</strong>, una piattaforma di analisi del traffico self-hosted e senza cookie. Litlyx registra le visualizzazioni di pagina e dati tecnici di base (URL della pagina, referrer, tipo di browser, paese) per aiutarmi a capire come i visitatori utilizzano il sito.</p>
+          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Questo sito utilizza <strong style="color:var(--foreground)">Litlyx</strong>, una piattaforma di analisi del traffico self-hosted e senza cookie. Litlyx registra le visualizzazioni di pagina e dati tecnici di base (URL della pagina, referrer, tipo di browser, paese) per aiutarmi a capire come i visitatori utilizzano il sito. Registra anche alcune azioni anonime, come l'apertura del CV, l'uso della ricerca, il cambio di lingua, un link esterno, o l'invio del modulo di contatto o della newsletter. Questi eventi non includono nomi, indirizzi email, testo dei messaggi o ricerche.</p>
           <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Punti chiave di questa configurazione di analisi:</p>
           <ul style="color:var(--muted-foreground);line-height:1.8;display:flex;flex-direction:column;gap:0.5rem;padding-left:1.25rem;margin-bottom:0.75rem">
             <li><strong style="color:var(--foreground)">Self-hosted</strong> — tutti i dati sono archiviati sulla mia infrastruttura personale nell'UE. Nessun dato viene inviato o condiviso con società di analisi di terze parti.</li>

@@ -1,7 +1,7 @@
 ---
 title: "Politique de confidentialité"
 description: "Politique de confidentialité du site personnel de Lorenzo Loconsole. Découvrez comment vos données, les cookies et vos droits au titre du RGPD sont traités."
-lastmod: 2026-10-19
+lastmod: 2026-12-27
 ---
 <div>
   <section class="page-header">
@@ -10,7 +10,7 @@ lastmod: 2026-10-19
         <div style="margin-bottom:0.75rem"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary);flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <h1>Politique de <span class="text-gradient">confidentialité</span></h1>
         <p class="page-lede">Votre vie privée compte. Cette politique explique quelles données je collecte et comment je les utilise.</p>
-        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Dernière mise à jour : 19 octobre 2026</p>
+        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Dernière mise à jour : 27 décembre 2026</p>
       </div>
     </div>
   </section>
@@ -59,7 +59,7 @@ lastmod: 2026-10-19
         </section>
         <section>
           <h2 style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;margin-bottom:1rem">Analyse d'audience</h2>
-          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Ce site utilise <strong style="color:var(--foreground)">Litlyx</strong>, une plateforme d'analyse d'audience auto-hébergée et sans cookies. Litlyx enregistre les pages vues et des données techniques de base (URL de la page, référent, type de navigateur, pays) afin de m'aider à comprendre comment les visiteurs utilisent le site.</p>
+          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Ce site utilise <strong style="color:var(--foreground)">Litlyx</strong>, une plateforme d'analyse d'audience auto-hébergée et sans cookies. Litlyx enregistre les pages vues et des données techniques de base (URL de la page, référent, type de navigateur, pays) afin de m'aider à comprendre comment les visiteurs utilisent le site. Il enregistre aussi quelques actions anonymes, comme l'ouverture du CV, l'usage de la recherche, le changement de langue, un lien sortant, ou l'envoi du formulaire de contact ou d'inscription à la lettre. Ces événements n'incluent ni nom, ni adresse e-mail, ni texte de message, ni requête de recherche.</p>
           <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Points clés de cette configuration d'analyse :</p>
           <ul style="color:var(--muted-foreground);line-height:1.8;display:flex;flex-direction:column;gap:0.5rem;padding-left:1.25rem;margin-bottom:0.75rem">
             <li><strong style="color:var(--foreground)">Auto-hébergée</strong> — toutes les données sont stockées sur ma propre infrastructure personnelle dans l'UE. Aucune donnée n'est envoyée ou partagée avec une quelconque entreprise d'analyse tierce.</li>

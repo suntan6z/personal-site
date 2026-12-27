@@ -24,7 +24,7 @@ Site-wide settings live under `[params]` and `[menu]`:
 | `params.linkedin` / `params.mastodon` / `params.telegram` / `params.appleMusic` | Social links |
 | `params.resumeUrl` | Path to the downloadable CV (served from `static/`, e.g. `/cv-fr.pdf`) |
 | `params.quote` / `params.quoteAuthor` / `params.quoteArticle` | Quote shown on the homepage and the article it links to |
-| `params.litlyxProjectId` / `params.litlyxBrokerHost` | Self-hosted Litlyx analytics config (only loads outside the dev server) |
+| `params.litlyxProjectId` / `params.litlyxBrokerHost` | Self-hosted Litlyx analytics config (only loads outside the dev server). Pageviews are automatic. Custom events are sent from `static/js/main.js` and the homepage/search scripts: contact, newsletter, CV, search, language switch, outbound links and gallery. Metadata never includes names, emails, message text or search queries. Newsletter article links carry `utm_source=newsletter&utm_medium=email&utm_campaign=<slug>`. For social posts use `?utm_source=linkedin&utm_medium=social` (or the matching network). Custom events appear in the Litlyx dashboard, not in the admin Visitors page. |
 | `menu.main` | Navigation items and their order |
 
 Per-language settings — the meta description, the homepage quote and the nav menu — live under `[languages.<lang>]` instead, not in the shared `[params]`.

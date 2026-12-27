@@ -27,7 +27,8 @@ const WORDS: Record<NewsletterLang, { read: string; readText: string; why: (site
 };
 
 /** An article's address in a language, as the site serves it. */
-export const articleUrl = (siteUrl: string, slug: string, lang: NewsletterLang): string => `${siteUrl}/${lang}/blog/${slug}/`;
+export const articleUrl = (siteUrl: string, slug: string, lang: NewsletterLang): string =>
+	`${siteUrl}/${lang}/blog/${slug}/?utm_source=newsletter&utm_medium=email&utm_campaign=${encodeURIComponent(slug)}`;
 
 export interface BroadcastInput {
 	/** What language the email is written in: its button, footer and `lang`. English when not said. */

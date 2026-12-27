@@ -1,7 +1,7 @@
 ---
 title: "Privacy Policy"
 description: "Privacy policy for Lorenzo Loconsole's personal website. Learn how we handle your data, cookies, and your rights under GDPR."
-lastmod: 2026-10-19
+lastmod: 2026-12-27
 ---
 <div>
   <section class="page-header">
@@ -10,7 +10,7 @@ lastmod: 2026-10-19
         <div style="margin-bottom:0.75rem"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary);flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <h1>Privacy <span class="text-gradient">Policy</span></h1>
         <p class="page-lede">Your privacy matters. This policy explains what data I collect and how I use it.</p>
-        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Last updated: October 19, 2026</p>
+        <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:1rem">Last updated: December 27, 2026</p>
       </div>
     </div>
   </section>
@@ -59,7 +59,7 @@ lastmod: 2026-10-19
         </section>
         <section>
           <h2 style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:600;margin-bottom:1rem">Analytics</h2>
-          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">This website uses <strong style="color:var(--foreground)">Litlyx</strong>, a self-hosted, cookieless analytics platform. Litlyx records page views and basic technical data (page URL, referrer, browser type, country) to help me understand how visitors use the site.</p>
+          <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">This website uses <strong style="color:var(--foreground)">Litlyx</strong>, a self-hosted, cookieless analytics platform. Litlyx records page views and basic technical data (page URL, referrer, browser type, country) to help me understand how visitors use the site. It also records a few anonymous actions, such as opening the CV, using search, switching language, following an outbound link, or sending the contact or newsletter form. Those events do not include names, email addresses, message text or search queries.</p>
           <p style="color:var(--muted-foreground);line-height:1.8;margin-bottom:0.75rem">Key facts about this analytics setup:</p>
           <ul style="color:var(--muted-foreground);line-height:1.8;display:flex;flex-direction:column;gap:0.5rem;padding-left:1.25rem;margin-bottom:0.75rem">
             <li><strong style="color:var(--foreground)">Self-hosted</strong> — all data is stored on my own personal infrastructure in the EU. No data is sent to or shared with any third-party analytics company.</li>

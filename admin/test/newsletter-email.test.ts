@@ -167,7 +167,7 @@ describe('an email in each language', () => {
 	});
 
 	test('an article\'s address is in the language of the email', () => {
-		assert.equal(articleUrl('https://lorenzo.loconsole.eu', 'chat-control-eu', 'fr'), 'https://lorenzo.loconsole.eu/fr/blog/chat-control-eu/');
+		assert.equal(articleUrl('https://lorenzo.loconsole.eu', 'chat-control-eu', 'fr'), 'https://lorenzo.loconsole.eu/fr/blog/chat-control-eu/?utm_source=newsletter&utm_medium=email&utm_campaign=chat-control-eu');
 		assert.deepEqual(NEWSLETTER_LANGS.map((l) => LANG_LABEL[l]), ['English', 'Français', 'Italiano']);
 	});
 });

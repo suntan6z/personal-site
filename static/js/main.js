@@ -1,3 +1,63 @@
+/* Litlyx custom events. The tracker itself loads only on the published site.
+   Metadata stays free of names, emails, phone numbers, message text and search queries. */
+const pageLang = () => (document.documentElement.lang || 'en').slice(0, 2);
+
+function track(name, metadata) {
+  const send = () => {
+    if (!window.Lit || typeof Lit.event !== 'function') return false;
+    Lit.event(name, metadata ? { metadata } : undefined);
+    return true;
+  };
+  if (send()) return;
+  // main.js runs before the deferred Litlyx script on first paint.
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries += 1;
+    if (send() || tries >= 20) clearInterval(timer);
+  }, 50);
+}
+window.track = track;
+
+function outboundDest(href) {
+  try {
+    const host = new URL(href, location.href).hostname.replace(/^www\./, '');
+    if (host.includes('linkedin.')) return 'linkedin';
+    if (host.includes('github.')) return 'github';
+    if (host.includes('mastodon.') || host === 'c.im') return 'mastodon';
+    return 'other';
+  } catch {
+    return 'other';
+  }
+}
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href]');
+  if (!link) return;
+
+  if (link.closest('.lang-menu')) {
+    const to = (link.getAttribute('hreflang') || '').slice(0, 2);
+    if (to && to !== pageLang()) track('language_switch', { from: pageLang(), to });
+    return;
+  }
+
+  if (link.dataset.searchKind) {
+    track('search_select', { kind: link.dataset.searchKind === 'page' ? 'page' : 'article' });
+  }
+
+  const href = link.getAttribute('href') || '';
+  if (link.dataset.track === 'cv' || href.includes('/cv') || href.endsWith('.pdf')) {
+    track('cv_open', { lang: pageLang() });
+  }
+
+  if (link.id === 'lb-download') {
+    track('gallery_download');
+  }
+
+  if (/^https?:/i.test(href) && link.hostname && link.hostname !== location.hostname) {
+    track('outbound_click', { dest: outboundDest(href) });
+  }
+});
+
 // Dark mode toggle — the initial theme is set in <head> before paint to avoid flash
 const themeToggles = document.querySelectorAll('.theme-icon-btn');
 if (themeToggles.length) {
@@ -252,6 +312,9 @@ if (document.getElementById('contact-form')) {
 
     if (!valid) return;
 
+    const subject = document.getElementById('subject').value;
+    track('contact_submit', { lang: pageLang(), subject });
+
     const btn = document.getElementById('submit-btn');
     const sendLabel = btn.textContent;
     btn.textContent = T.sending;
@@ -288,6 +351,7 @@ if (document.getElementById('contact-form')) {
 
       spendProof(contactWidget);
       if (res.ok) {
+        track('contact_success', { lang: pageLang(), subject });
         // Replace the whole form panel (heading, note, fields) with the confirmation
         document.getElementById('form-title').style.display = 'none';
         document.getElementById('form-note').style.display = 'none';
@@ -297,6 +361,7 @@ if (document.getElementById('contact-form')) {
         throw new Error('Failed');
       }
     } catch {
+      track('contact_error', { lang: pageLang() });
       spendProof(contactWidget);
       btn.textContent = sendLabel;
       btn.disabled = false;
@@ -330,6 +395,7 @@ if (document.getElementById('newsletter-form')) {
     err.hidden = true;
     btn.disabled = true;
     btn.childNodes[0].textContent = I18N.subscribing;
+    track('newsletter_submit', { lang: pageLang() });
     try {
       const altcha = await getProof(newsletterWidget);
       const res = await fetch(FORM_ENDPOINTS.newsletter, {
@@ -385,7 +451,11 @@ if (document.getElementById('newsletter-confirm')) {
         // On a temporary failure it stays, so reloading the page tries again. An expired
         // one is kept in this page's memory only, to ask for a new one with.
         if (res.ok || res.status === 400) history.replaceState(null, '', location.pathname);
-        if (res.ok) { showEmail(data.email); show(data.already ? 'nlc-already' : 'nlc-done'); }
+        if (res.ok) {
+          if (!data.already) track('newsletter_confirm', { lang: pageLang() });
+          showEmail(data.email);
+          show(data.already ? 'nlc-already' : 'nlc-done');
+        }
         else if (res.status === 400) show(data.error === 'expired' ? 'nlc-expired' : 'nlc-failed');
         else show('nlc-error');
       })
