@@ -6,6 +6,7 @@ import {
 } from '$lib/server/content/post.ts';
 import { CATEGORIES } from '$lib/server/content/frontmatter.ts';
 import { ConcurrentWriteError } from '$lib/server/content/repo.ts';
+import { uploadProblem, BUNDLE_FILE_NAME } from '$lib/server/content/upload-rules.ts';
 import { audit } from '$lib/server/store/kv.ts';
 import { recordPublish } from '$lib/server/integrations/buildinfo.ts';
 import { preflight, errorsIn, warningsIn } from '$lib/server/seo/preflight.ts';
@@ -107,7 +108,10 @@ async function parseEditorForm(f: FormData, slug: string): Promise<Parsed> {
 		if (entry.size > 4 * 1024 * 1024) {
 			return { ok: false, status: 400, message: `${entry.name} is over 4 MB after processing.` };
 		}
-		newImages.push({ name: entry.name, bytes: new Uint8Array(await entry.arrayBuffer()) });
+		const bytes = new Uint8Array(await entry.arrayBuffer());
+		const problem = uploadProblem(entry.name, bytes);
+		if (problem) return { ok: false, status: 400, message: problem };
+		newImages.push({ name: entry.name, bytes });
 	}
 
 	let deleteImages: string[] = [];
@@ -115,6 +119,9 @@ async function parseEditorForm(f: FormData, slug: string): Promise<Parsed> {
 		deleteImages = JSON.parse(String(f.get('deleteimages') ?? '[]'));
 	} catch {
 		deleteImages = [];
+	}
+	if (!Array.isArray(deleteImages) || !deleteImages.every((n) => typeof n === 'string' && BUNDLE_FILE_NAME.test(n))) {
+		return { ok: false, status: 400, message: 'Malformed list of pictures to delete — reload and try again.' };
 	}
 	// Never delete a file the post still references.
 	const bodies = LANGS.map((l) => translations[l].body).join('\n');

@@ -34,6 +34,11 @@ after(async () => {
 });
 
 const LANGS = ['en', 'fr', 'it'] as const;
+const WEBP_PIXEL = Uint8Array.from(atob('UklGRhIAAABXRUJQVlA4TAYAAAAvQWxvAGs='), (c) => c.charCodeAt(0));
+const PNG_PIXEL = Uint8Array.from(
+	atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='),
+	(c) => c.charCodeAt(0)
+);
 const fileFor = (l: string) => (l === 'en' ? 'index.md' : `index.${l}.md`);
 
 /** The exact fields the editor submits, built from what is on disk now. */
@@ -141,6 +146,21 @@ describe('access control on the running app', () => {
 			.sign(new TextEncoder().encode(SESSION_SECRET));
 		const r = await portal.get('/posts', { cookie: `session=${legacy}` });
 		assert.equal(r.status, 303);
+	});
+
+	test('a slug that is not a slug never reaches an article or gallery action', async () => {
+		for (const p of ['/posts/x%2F..%2F..?/delete', '/posts/Not_A_Slug?/delete', '/gallery/x%2F..?/remove']) {
+			const r = await portal.action(p, { confirm: 'x/../..' }, { cookie });
+			assert.equal(r.httpStatus, 404, `${p}: ${r.raw.slice(0, 120)}`);
+		}
+		assert.ok(portal.exists('content/blog'));
+	});
+
+	test('an editor image is served sandboxed, so an SVG opened on its own cannot run script', async () => {
+		const r = await portal.get('/api/image/out-the-shadow/fundacjalogo.png', { cookie });
+		assert.equal(r.status, 200);
+		assert.match(r.headers.get('content-security-policy') ?? '', /sandbox/);
+		assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
 	});
 
 	test('a signed-in cross-site POST is blocked (CSRF)', async () => {
@@ -282,18 +302,44 @@ describe('articles, end to end', () => {
 	test('an image uploaded as multipart actually lands in the bundle', async () => {
 		// The urlencoded-form bug dropped uploads silently while the save
 		// "succeeded"; this is the multipart path the editor now uses.
-		const png = new File(
-			[Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0))],
-			'pixel.webp',
-			{ type: 'image/webp' }
-		);
+		const webp = new File([WEBP_PIXEL], 'pixel.webp', { type: 'image/webp' });
 		const r = await portal.action(
 			'/posts/integration-test-post?/save',
-			{ ...editorForm('integration-test-post', { draft: 'on' }), newimage: png },
+			{ ...editorForm('integration-test-post', { draft: 'on' }), newimage: webp },
 			{ cookie, multipart: true }
 		);
 		assert.equal(r.type, 'success', r.raw);
 		assert.ok(portal.exists('content/blog/integration-test-post/pixel.webp'));
+	});
+
+	test('an upload whose bytes are not the picture its name says is refused', async () => {
+		for (const [bytes, name] of [[PNG_PIXEL, 'other.webp'], [new TextEncoder().encode('<script>alert(1)</script>'), 'page.png']] as const) {
+			const r = await portal.action(
+				'/posts/integration-test-post?/save',
+				{ ...editorForm('integration-test-post', { draft: 'on' }), newimage: new File([bytes], name) },
+				{ cookie, multipart: true }
+			);
+			assert.equal(r.type, 'failure', r.raw);
+			assert.equal(portal.exists(`content/blog/integration-test-post/${name}`), false);
+		}
+	});
+
+	test('an upload or deletion naming a path outside the bundle is refused', async () => {
+		const up = await portal.action(
+			'/posts/integration-test-post?/save',
+			{ ...editorForm('integration-test-post', { draft: 'on' }), newimage: new File([WEBP_PIXEL], '../../../layouts/evil.webp') },
+			{ cookie, multipart: true }
+		);
+		assert.equal(up.type, 'failure', up.raw);
+		assert.equal(portal.exists('layouts/evil.webp'), false);
+
+		const del = await portal.action(
+			'/posts/integration-test-post?/save',
+			editorForm('integration-test-post', { draft: 'on', deleteimages: JSON.stringify(['../../../hugo.toml']) }),
+			{ cookie }
+		);
+		assert.equal(del.type, 'failure', del.raw);
+		assert.ok(portal.exists('hugo.toml'));
 	});
 
 	test('an image still referenced by the post cannot be deleted', async () => {
@@ -946,6 +992,30 @@ describe('gallery and strings', () => {
 		const after = JSON.parse(portal.read('data/gallery_photos.json')!) as { image_url: string; caption: string }[];
 		assert.equal(after.find((p) => p.image_url === '/gallery/bari/1.jpg')?.caption, lastCaption);
 		assert.ok(portal.exists('content/gallery/bari/6.png'), 'the PNG kept its extension across the move');
+	});
+
+	test('a gallery save naming files outside the city is refused, and touches nothing', async () => {
+		const before = portal.read('data/gallery_photos.json');
+		for (const fields of [
+			{ order: '[]', captions: '[]', deletes: JSON.stringify(['../../../hugo.toml']) },
+			{ order: JSON.stringify(['../../../i18n/en.toml']), captions: '[]', deletes: '[]' },
+			{ order: '[]', captions: JSON.stringify([{ filename: '../x.jpg', caption: '', altText: '' }]), deletes: '[]' }
+		]) {
+			const r = await portal.action('/gallery/bari?/save', fields, { cookie, multipart: true });
+			assert.equal(r.type, 'failure', r.raw);
+		}
+		assert.ok(portal.exists('hugo.toml'));
+		assert.ok(portal.exists('i18n/en.toml'));
+		assert.equal(portal.read('data/gallery_photos.json'), before);
+	});
+
+	test('a gallery upload that is not the picture its extension says is refused', async () => {
+		const r = await portal.action(
+			'/gallery/bari?/save',
+			{ order: '[]', captions: '[]', deletes: '[]', newphoto: new File([new TextEncoder().encode('<svg onload=alert(1)>')], 'x.webp') },
+			{ cookie, multipart: true }
+		);
+		assert.equal(r.type, 'failure', r.raw);
 	});
 
 	test('editing one interface string touches one line in one file', async () => {

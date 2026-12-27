@@ -14,7 +14,7 @@ function allRoutes(): string[] {
 		if (entries.some((e) => /^\+(page|server)\.(svelte|ts)$/.test(e.name))) out.push(url || '/');
 		for (const e of entries) {
 			if (!e.isDirectory()) continue;
-			const seg = /^\(.+\)$/.test(e.name) ? '' : e.name.replace(/^\[(.+)\]$/, 'x-$1');
+			const seg = /^\(.+\)$/.test(e.name) ? '' : e.name.replace(/^\[([^=\]]+)(=[^\]]+)?\]$/, 'x-$1');
 			walk(path.join(dir, e.name), seg ? `${url}/${seg}` : url);
 		}
 	};

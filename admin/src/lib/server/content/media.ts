@@ -3,6 +3,8 @@ import { listPosts } from './post.ts';
 import { parseCities } from './gallery-data.ts';
 import { mapLimit, memo, invalidateAll } from '../cache.ts';
 import { buildLibrary, groupOf, sameKind, type MediaEntry, type TextFile } from '../../media.ts';
+import { unsafeSvg } from '../../now.ts';
+import { kindOfName, rasterKind } from './upload-rules.ts';
 
 /**
  * The Library's data: every image in the repository, and what refers to it.
@@ -70,6 +72,12 @@ export async function replaceImage(path: string, filename: string, bytes: Uint8A
 	if (!sameKind(path, filename)) throw new MediaError(`Use a ${path.split('.').pop()!.toUpperCase()} file: other pictures refer to this one by name.`);
 	if (bytes.byteLength === 0) throw new MediaError('The file is empty.');
 	if (bytes.byteLength > 6 * 1024 * 1024) throw new MediaError('That file is over 6 MB. Make it smaller first.');
+	const kind = kindOfName(path);
+	if (kind && rasterKind(bytes) !== kind) throw new MediaError('That file is not the kind of picture its name says.');
+	// The site serves it from its own origin, where a script inside an SVG would run.
+	if (path.toLowerCase().endsWith('.svg') && unsafeSvg(bytes)) {
+		throw new MediaError('That SVG contains scripts or embedded content. Export a plain SVG.');
+	}
 	await repo.commit(`Replace image ${entry.name}`, [{ path, bytes }]);
 	invalidateAll();
 }

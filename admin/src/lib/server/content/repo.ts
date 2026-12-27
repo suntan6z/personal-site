@@ -8,6 +8,7 @@ import { gh, GitHubError } from '../github/api.ts';
 import { memo, invalidateAll, DEFAULT_TTL_MS } from '../cache.ts';
 import { LOG_FORMAT, SHA_RE, parseGitLog, mergeRevisions, type Revision } from './revisions.ts';
 import { imageKind, stripMetadata } from './image-metadata.ts';
+import { isWritablePath } from './upload-rules.ts';
 
 export type { Revision };
 
@@ -50,6 +51,15 @@ export class ConcurrentWriteError extends Error {}
  */
 function withoutMetadata(ops: FileOp[]): FileOp[] {
 	return ops.map((op) => ('bytes' in op && imageKind(op.bytes) ? { ...op, bytes: stripMetadata(op.bytes) } : op));
+}
+
+/** Both backends refuse the whole commit if any op reaches outside the content the portal edits. */
+function assertWritable(ops: FileOp[]): void {
+	for (const op of ops) {
+		for (const p of 'moveFrom' in op ? [op.path, op.moveFrom] : [op.path]) {
+			if (!isWritablePath(p)) throw new Error(`refusing to write outside the site's content: ${p}`);
+		}
+	}
 }
 
 /* ------------------------------------------------------------------ local */
@@ -164,6 +174,7 @@ class LocalRepo implements Repo {
 	}
 
 	async commit(_message: string, ops: FileOp[]) {
+		assertWritable(ops);
 		ops = withoutMetadata(ops);
 		// Moves are staged to temporary names first: renumbering a gallery swaps
 		// names that are still occupied (1->2 while 2->3), and a naive sequential
@@ -330,6 +341,7 @@ class GitHubRepo implements Repo {
 	 * its images land as ONE commit and StaticHost runs ONE build.
 	 */
 	async commit(message: string, ops: FileOp[], attempt = 1): Promise<{ sha: string }> {
+		assertWritable(ops);
 		ops = withoutMetadata(ops);
 		const ref = await gh<{ object: { sha: string } }>('GET', `/git/ref/heads/${github.branch}`);
 		const headSha = ref.object.sha;

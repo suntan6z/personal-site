@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { loadCity, saveCity, removeCity } from '$lib/server/content/gallery.ts';
 import { ConcurrentWriteError } from '$lib/server/content/repo.ts';
+import { isImageName, uploadProblem } from '$lib/server/content/upload-rules.ts';
 import { audit } from '$lib/server/store/kv.ts';
 import { fromForm } from '$lib/server/content/post.ts';
 import { recordPublish } from '$lib/server/integrations/buildinfo.ts';
@@ -21,13 +22,21 @@ export const actions: Actions = {
 
 		let order: string[];
 		let captions: { filename: string; caption: string; altText: string }[];
+		let deleteFilenames: string[];
 		try {
 			order = JSON.parse(fromForm(f.get('order')) || '[]');
 			captions = JSON.parse(fromForm(f.get('captions')) || '[]');
+			deleteFilenames = JSON.parse(String(f.get('deletes') ?? '[]'));
 		} catch {
 			return fail(400, { message: 'Malformed form data — reload and try again.' });
 		}
-		const deleteFilenames: string[] = JSON.parse(String(f.get('deletes') ?? '[]'));
+		// Every name here becomes a path in the city's folder.
+		const wellFormed =
+			Array.isArray(order) && order.every(isImageName) &&
+			Array.isArray(deleteFilenames) && deleteFilenames.every(isImageName) &&
+			Array.isArray(captions) &&
+			captions.every((c) => c && isImageName(c.filename) && typeof c.caption === 'string' && typeof c.altText === 'string');
+		if (!wellFormed) return fail(400, { message: 'Malformed form data — reload and try again.' });
 
 		const newImages: { bytes: Uint8Array; ext: string }[] = [];
 		for (const entry of f.getAll('newphoto')) {
@@ -35,8 +44,12 @@ export const actions: Actions = {
 			if (entry.size > 4 * 1024 * 1024) {
 				return fail(400, { message: `${entry.name} is over 4 MB after processing.` });
 			}
-			const ext = entry.name.split('.').pop()?.toLowerCase() ?? 'webp';
-			newImages.push({ bytes: new Uint8Array(await entry.arrayBuffer()), ext });
+			const ext = entry.name.split('.').pop()?.toLowerCase() ?? '';
+			const bytes = new Uint8Array(await entry.arrayBuffer());
+			// Saved as <number>.<ext>, so only the extension and the bytes matter.
+			const problem = uploadProblem(`photo.${ext}`, bytes);
+			if (problem) return fail(400, { message: problem.replace('photo.' + ext, entry.name) });
+			newImages.push({ bytes, ext });
 		}
 
 		if (order.length === 0 && newImages.length === 0 && deleteFilenames.length === 0) {

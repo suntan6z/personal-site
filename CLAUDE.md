@@ -124,6 +124,7 @@ Local mode (no GitHub App configured) reads and writes the working tree and keep
 | `integrations/indexnow-urls.ts` | `integrations/indexnow.ts` |
 | `src/lib/pages.ts`, `src/lib/thumbnail.ts` | `content/page.ts`, the editors |
 | `src/lib/media.ts` | `content/media.ts`, `routes/(app)/media`, `routes/api/media` |
+| `content/upload-rules.ts` (picture names and bytes, writable paths) | `content/repo.ts` (every commit), the article and gallery save actions |
 
 That is why `npm test` can drive front-matter serialisation, machine-translation round-trips, the diff, the SEO rules and the access allow-list with no key, no network and no build step — SvelteKit's `$env` cannot even be imported by the plain Node test runner, so a pure module that starts importing it breaks its own tests immediately. **Keep new logic on the pure side and let the thin module pass it data.** Site-wide values that several domains need (`langs.ts`) sit at the root of `lib/server/`, not inside one domain folder. The pure modules the **browser** also runs (`pages.ts`: page checks and "last updated" stamps; `thumbnail.ts`; `newsletter-email.ts`, whose output is the newsletter wizard's live preview) sit in `src/lib/` instead, because SvelteKit refuses to bundle anything under `lib/server/` into client code.
 
