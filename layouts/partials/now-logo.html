@@ -14,7 +14,7 @@
   {{- $class = "now-logo is-icon" -}}
   {{- $inner = partial "now-icon.html" (strings.TrimPrefix "icon:" $logo) -}}
 {{- else if hasPrefix $logo "/" -}}
-  {{- $inner = printf `<img src="%s" alt="" loading="lazy" decoding="async">` $logo -}}
+  {{- $inner = printf `<img src="%s" alt="" loading="lazy" decoding="async">` ($logo | htmlEscape) -}}
 {{- else if and $logo ($page.Resources.Get $logo) -}}
   {{- with $page.Resources.Get $logo -}}
     {{- if in (slice "jpeg" "png" "webp") .MediaType.SubType -}}
@@ -27,7 +27,7 @@
 {{- end -}}
 {{- if not $inner -}}
   {{- $class = "now-logo is-icon is-letter" -}}
-  {{- $inner = substr (.label | default "•") 0 1 -}}
+  {{- $inner = substr (.label | default "•") 0 1 | htmlEscape -}}
 {{- end -}}
 {{- if .url -}}
 <a class="{{ $class }}" href="{{ .url }}" tabindex="-1" aria-hidden="true"{{ if hasPrefix .url "http" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ $inner | safeHTML }}</a>

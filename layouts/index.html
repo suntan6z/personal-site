@@ -265,6 +265,12 @@ const citiesData = (function shuffle(a) {
 })({{ hugo.Data.gallery_cities | jsonify | safeJS }});
 let currentCity = null;
 let lbPhotos = [];
+
+/* Captions, alt text and city names come from data files the portal writes:
+   text, never markup. */
+function escText(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 let lbIndex = 0;
 let lbScale = 1, lbPanX = 0, lbPanY = 0;
 
@@ -277,7 +283,7 @@ function buildPills() {
     btn.className = 'city-pill';
     btn.dataset.slug = c.slug;
     btn.setAttribute('aria-pressed', 'false');
-    btn.innerHTML = `<span class="city-pill-flag" aria-hidden="true">${c.flag}</span> ${c.name}`;
+    btn.innerHTML = `<span class="city-pill-flag" aria-hidden="true">${escText(c.flag)}</span> ${escText(c.name)}`;
     btn.onclick = () => selectCity(c.slug);
     row.appendChild(btn);
   });
@@ -305,9 +311,9 @@ function renderStrip(slug) {
   if (!lbPhotos.length) {
     const city = citiesData.find(c => c.slug === slug);
     strip.innerHTML = `<div class="gallery-empty">
-      <span class="gallery-empty-flag" aria-hidden="true">${city ? city.flag : '📷'}</span>
+      <span class="gallery-empty-flag" aria-hidden="true">${city ? escText(city.flag) : '📷'}</span>
       <p class="gallery-empty-title">${I18N.photosComingSoon}</p>
-      <p class="gallery-empty-text">${I18N.galleryEmptyMsg.replace('%city%', city ? city.name : '')}</p>
+      <p class="gallery-empty-text">${I18N.galleryEmptyMsg.replace('%city%', city ? escText(city.name) : '')}</p>
     </div>`;
     prev.hidden = true;
     next.hidden = true;
@@ -321,9 +327,9 @@ function renderStrip(slug) {
     <figure class="gallery-item">
       <button type="button" class="gallery-frame" onclick="openLightbox(${i}, this)">
         <span class="gallery-spinner" aria-hidden="true"></span>
-        <img src="${p.strip_url}" alt="${p.alt_text||p.caption||''}" width="544" height="704" loading="lazy" decoding="async" onload="this.classList.add('loaded');this.previousElementSibling.remove()" />
+        <img src="${escText(p.strip_url)}" alt="${escText(p.alt_text||p.caption||'')}" width="544" height="704" loading="lazy" decoding="async" onload="this.classList.add('loaded');this.previousElementSibling.remove()" />
       </button>
-      ${p.caption ? `<figcaption class="gallery-caption">${p.caption}</figcaption>` : ''}
+      ${p.caption ? `<figcaption class="gallery-caption">${escText(p.caption)}</figcaption>` : ''}
     </figure>
   `).join('');
   strip.scrollTo(0, 0);
