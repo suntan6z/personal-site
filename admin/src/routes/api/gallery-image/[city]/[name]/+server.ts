@@ -18,6 +18,11 @@ export const GET: RequestHandler = async ({ params, locals, setHeaders }) => {
 	const bytes = await repo.readBinary(`content/gallery/${params.city}/${params.name}`);
 	if (!bytes) error(404, 'Not found');
 
-	setHeaders({ 'Content-Type': type, 'Cache-Control': 'private, max-age=300' });
+	setHeaders({
+		'Content-Type': type,
+		'Cache-Control': 'private, max-age=300',
+		'X-Content-Type-Options': 'nosniff',
+		'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+	});
 	return new Response(bytes as BodyInit);
 };

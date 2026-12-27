@@ -31,6 +31,13 @@ export const GET: RequestHandler = async ({ params, locals, setHeaders }) => {
 	const bytes = await repo.readBinary(`${bundleDir(params.slug)}/${params.name}`);
 	if (!bytes) error(404, 'Not found');
 
-	setHeaders({ 'Content-Type': type, 'Cache-Control': 'private, max-age=300' });
+	setHeaders({
+		'Content-Type': type,
+		'Cache-Control': 'private, max-age=300',
+		// Opened directly, an SVG is a document: sandboxed, a script inside it
+		// cannot run in the portal's origin (as /api/media does for the Library).
+		'X-Content-Type-Options': 'nosniff',
+		'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+	});
 	return new Response(bytes as BodyInit);
 };
