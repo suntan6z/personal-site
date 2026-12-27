@@ -920,7 +920,7 @@ describe('newsletter: one email per list', () => {
 		assert.equal(r.status, 200);
 		const a = (await r.json()) as { translations: Record<string, { exists: boolean }>; urls: Record<string, string> };
 		assert.equal(a.translations.en.exists, true);
-		assert.match(a.urls.fr, /\/fr\/blog\/first-home-nas\/$/);
+		assert.match(a.urls.fr, /\/fr\/blog\/first-home-nas\/\?utm_source=newsletter&utm_medium=email&utm_campaign=first-home-nas$/);
 		assert.equal((await portal.get('/api/newsletter-article/not-an-article', { cookie })).status, 404);
 		assert.notEqual((await portal.get('/api/newsletter-article/first-home-nas')).status, 200);
 	});
