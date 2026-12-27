@@ -6,8 +6,11 @@ You only need this for template, CSS or portal work — writing and publishing h
 
 ```bash
 brew install hugo     # extended edition; see the version note below
+git submodule update --init --recursive
 hugo server           # http://localhost:1313, live reload
 ```
+
+The design lives in the `trotter` submodule (`themes/trotter`). A clone without `--recurse-submodules` has an empty theme directory and Hugo cannot build.
 
 A production build is `hugo --minify`, but you rarely run it by hand — see [Deployment](deployment.md).
 
@@ -17,20 +20,14 @@ There are no tests or linters for the site itself, apart from `node scripts/imag
 
 ## The admin portal
 
+The portal is the sibling `admin-portal` checkout, next to this repo.
+
 ```bash
-cd admin
+cd ../admin-portal
 npm install
 npm run dev        # http://localhost:5180
 ```
 
-The dev server runs in **local mode**: it reads and writes this working tree directly, instead of committing to GitHub. Saving an article really does change `content/` — check `git diff` before committing. Its own state (drafts, sessions) goes to `admin/.state/`.
+The dev server runs in **local mode**: it reads and writes this working tree directly, instead of committing to GitHub. Saving an article really does change `content/` — check `git diff` before committing. Its own state (drafts, sessions) goes to `admin-portal/.state/`.
 
-Set `ALLOW_DEV_LOGIN=1` in `admin/.env` to skip the passkey locally. It works only under `npm run dev` in local mode: a `vite build` (the deployed image, and `node build`) has no dev-login at all. The dev server signs sessions with `DEV_SESSION_SECRET` from `admin/.env`, never with `SESSION_SECRET` (the production one, which `create-container.sh` reads from the same file), and every session names the origin it was issued for, so a cookie from localhost is refused by the deployed portal.
-
-```bash
-npm test                  # unit tests, incl. a front-matter round-trip over every real article
-npm run test:integration  # boots the built app against a throwaway copy of the site
-npm run check             # types — a Vite build does not fail on type errors
-```
-
-Secrets, deployment and recovery: [`admin/DEPLOY.md`](../admin/DEPLOY.md).
+Set `ALLOW_DEV_LOGIN=1` in `admin-portal/.env` to skip the passkey locally. It works only under `npm run dev` in local mode. Secrets, deployment and recovery: `admin-portal/DEPLOY.md`.

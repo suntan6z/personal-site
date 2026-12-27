@@ -259,7 +259,7 @@ other = "fr_FR"
 [job_title]
 other = "Défenseur de la tech & développeur"
 
-# ── Now page (layouts/now/single.html) ───────────────────────────
+# ── Now page (themes/trotter/layouts/now/single.html) ───────────────────────────
 [now_heading]
 other = "Ce que je fais en ce moment"
 [now_updated]

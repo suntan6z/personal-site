@@ -1,5 +1,6 @@
 baseURL = "https://lorenzo.loconsole.eu"
 title = "Lorenzo Loconsole"
+theme = "trotter"
 
 # ── Multilingual ──────────────────────────────────────────────────────────
 # The site is available in English (default), French and Italian.
@@ -29,7 +30,7 @@ defaultContentLanguageInSubdir = true
 # phantom /categories/ pages (and the "no layout for kind taxonomy" build warning).
 disableKinds = ["taxonomy", "term"]
 
-# "Keep reading" under an article (layouts/blog/single.html): posts sharing
+# "Keep reading" under an article (themes/trotter/layouts/blog/single.html): posts sharing
 # its category first, then the ones closest in date. Hugo's default indices
 # (keywords, tags, date) don't fit a site whose only grouping is `category`.
 [related]
@@ -128,8 +129,8 @@ disableKinds = ["taxonomy", "term"]
   telegram = "https://t.me/loconsole_bot"
   # Footer profile icons, in the order shown. Edited from the admin portal's
   # Settings; an empty value hides that icon. The keys are also listed in
-  # layouts/partials/footer.html and SOCIALS in
-  # admin/src/lib/server/content/site-params.ts.
+  # themes/trotter/layouts/partials/footer.html and SOCIALS in
+  # admin-portal src/lib/server/content/site-params.ts.
   linkedin = "https://www.linkedin.com/in/lloconsole/"
   mastodon = "https://c.im/@lv"
   github = "https://github.com/suntan6z"
@@ -142,6 +143,13 @@ disableKinds = ["taxonomy", "term"]
   quoteArticle = "edward-snowden-mass-surveillance"
   litlyxProjectId  = "6a39d3a301a7b289aa1d5f0b"
   litlyxBrokerHost = "analytics.loconsole.eu"
+  googleSiteVerification = "PiwICYDMI_zA_6e-3RhXYrGPLPZsQ5my4SENB306raQ"
+  bingSiteVerification = "07E965259FB326BFDD8955D4E749160B"
+  contactEndpoint = "https://loconsoleapik19unsn0-contact.functions.fnc.fr-par.scw.cloud"
+  newsletterEndpoint = "https://loconsoleapik19unsn0-newsletter.functions.fnc.fr-par.scw.cloud"
+  newsletter = true
+  partnerCategory = "Erasmus+"
+  categories = ["Technology", "Cybersecurity", "Personal", "Erasmus+"]
 
 [taxonomies]
   category = "categories"
@@ -184,7 +192,7 @@ enableRobotsTXT = true
     notAlternative = true
   # Content inventory read by the admin portal (admin.loconsole.eu) to tell
   # whether a change it pushed has actually been built and deployed by
-  # StaticHost. Rendered by layouts/index.buildinfo.json. Because
+  # StaticHost. Rendered by themes/trotter/layouts/index.buildinfo.json. Because
   # defaultContentLanguageInSubdir is on, this publishes to /en/build-info.json
   # (and /fr/, /it/), not to the site root.
   [outputFormats.BUILDINFO]

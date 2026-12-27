@@ -4,4 +4,4 @@ description: "Cosa sto facendo in questo momento: un corso DevOps al CNAM di Par
 type: "now"
 build: { publishResources: false }
 ---
-<!-- La pagina è costruita da now.json (layouts/now/single.html). -->
+<!-- La pagina è costruita da now.json (themes/trotter/layouts/now/single.html). -->

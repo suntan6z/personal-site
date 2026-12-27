@@ -1,12 +1,13 @@
 # Deployment
 
-Three separate things ship from this repo, by three separate routes. Nothing here deploys anything by hand.
+Two things ship from this repo. The portal ships from [admin-portal](https://github.com/suntan6z/admin-portal). Nothing here deploys anything by hand.
 
 | What | How it ships | Triggered by |
 |---|---|---|
 | **The site** | [StaticHost.eu](https://www.statichost.eu/) watches `main`, runs `hugo --minify` on its own servers and serves the result | any push to `main` |
-| **The admin portal** (`admin/`) | GitHub Actions builds a Docker image and points the Scaleway container at it | pushes touching `admin/**` |
 | **The form functions** (`functions/`) | GitHub Actions runs `functions/deploy.sh` | pushes touching `functions/**` |
+
+A portal-only change no longer rebuilds the public site.
 
 So: **push to `main` and you're done.** Publishing from the portal is a push too — it commits to `main` on your behalf, which StaticHost then builds like any other.
 

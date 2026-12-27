@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SITE = 'https://lorenzo.loconsole.eu';
-// The site's own tokens (static/css/main.css, as hex because email clients ignore hsl and variables):
+// The site's own tokens (themes/trotter/static/css/main.css, as hex because email clients ignore hsl and variables):
 // primary #943847, background #f9f7f5, card #fdfcfc, foreground #21242c, muted text #676f7e,
 // border #e5e0dc, accent #f2e3e6. The newsletter builder in the portal uses the same.
 const ACCENT = '#943847';

@@ -1,0 +1,48 @@
+# The portal's front-matter round-trip and page checks read this repository's
+# real content. A content change can break them even when the portal itself
+# did not change, so this repo still runs that suite.
+name: Test portal contracts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "hugo.toml"
+      - "i18n/**"
+      - "data/**"
+      - "themes/trotter"
+      - "static/img/**"
+      - "assets/img/**"
+  pull_request:
+    paths:
+      - "content/**"
+      - "hugo.toml"
+      - "i18n/**"
+      - "data/**"
+      - "themes/trotter"
+      - "static/img/**"
+      - "assets/img/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/checkout@v7
+        with:
+          repository: suntan6z/admin-portal
+          path: portal
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - working-directory: portal
+        run: npm ci
+      - name: Portal unit tests against this site
+        working-directory: portal
+        env:
+          SITE_ROOT: ${{ github.workspace }}
+        run: npm test

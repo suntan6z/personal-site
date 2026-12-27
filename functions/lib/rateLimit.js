@@ -47,7 +47,7 @@ function header(event, name) {
 /**
  * The visitor's address. X-Envoy-External-Address is written by Scaleway's
  * edge from the connection itself, and a forged one is overwritten (checked on
- * the admin container, see admin/scripts/create-container.sh). The left-most
+ * the admin container, see admin-portal scripts/create-container.sh). The left-most
  * X-Forwarded-For entry is whatever the client sent, so it only counts when
  * the edge header is missing.
  */

@@ -136,4 +136,4 @@ deploy_function contact contact.handle
 deploy_function newsletter newsletter.handle
 
 rm -f function.zip
-echo "==> Done. If an endpoint URL changed, paste it into static/js/main.js, layouts/blog/single.html, static/_headers (connect-src) and the Altcha challenge URLs in content/contact*.md and layouts/blog/single.html."
+echo "==> Done. If an endpoint URL changed, paste it into params.contactEndpoint / params.newsletterEndpoint in hugo.toml and into static/_headers (connect-src)."

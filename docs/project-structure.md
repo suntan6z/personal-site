@@ -1,14 +1,14 @@
 # Project Structure
 
-Three deployable things live side by side in this repo, each with its own way of shipping (see [Deployment](deployment.md)):
+Two deployable things live in this repo, each with its own way of shipping (see [Deployment](deployment.md)). The portal is the sibling [admin-portal](https://github.com/suntan6z/admin-portal) repository.
 
 ```
-the Hugo site        content/ layouts/ static/ assets/ data/ i18n/ archetypes/ hugo.toml statichost.yml
-the admin portal     admin/
+the Hugo site        content/ static/ assets/ data/ i18n/ hugo.toml statichost.yml
+the theme            themes/trotter/ (layouts, CSS, fonts, theme JS)
 the form functions   functions/
 ```
 
-Hugo ignores `admin/` and `functions/` — they are not content, so they never affect the build.
+Hugo ignores `functions/` — it is not content, so it never affects the build.
 
 ## The site
 
@@ -34,49 +34,21 @@ assets/                    → Hugo Pipes sources only (processed: resources.Get
   img/hero.webp, hero.jpeg → homepage hero, WebP + JPEG fallback
 
 static/                    → copied verbatim to the site root
-  css/main.css             → all site CSS, and the source of the portal's look
-  js/main.js               → contact form and small interactions (the search modal's
-                             own script lives in layouts/partials/header.html)
-  fonts/                   → self-hosted Fraunces + DM Sans
+  img/                     → logo, favicon, personal pictures
   _headers                 → security headers, incl. the CSP
   404.html                 → also bounces prefix-less paths to /en/<path>
 
-layouts/
-  _default/baseof.html     → <head>: canonical, Open Graph, JSON-LD, hreflang
-  _default/_markup/        → render hooks (images get real dimensions here)
-  blog/single.html, list.html
-  redirect/single.html     → the meta-refresh page for content/redirects/
-  index.html               → homepage: hero, gallery, latest articles
-  index.buildinfo.json     → the manifest the portal polls to know what is live
-  partials/
+layouts/404.html           → this site's 404 copy; other layouts come from the theme
 
-archetypes/blog.md         → template for `hugo new blog/<slug>/index.md`
+themes/trotter/         → the reusable theme (submodule)
+  layouts/                 → templates, including search, gallery, Now
+  static/css, fonts, js    → look and theme scripts; the portal derives its brand from these
+  archetypes/blog.md
 ```
 
-## The admin portal (`admin/`)
+## The admin portal
 
-A SvelteKit app; full picture in [CLAUDE.md](../CLAUDE.md) and [`admin/DEPLOY.md`](../admin/DEPLOY.md).
-
-```
-admin/
-  src/routes/              → pages (dashboard, posts, pages, gallery, library, newsletter,
-                             strings, redirects, visitors, analytics, audit,
-                             settings) and the JSON endpoints
-  src/lib/client/          → browser-side image processing, passkeys
-  src/lib/server/
-    langs.ts, diff.ts, cache.ts, env.ts   → site-wide values and utilities
-    content/               → reading and writing articles, galleries, strings
-    auth/                  → passkeys, sessions, the access allow-list
-    store/                 → object storage (drafts, audit, settings)
-    github/                → the GitHub App, for committing
-    integrations/          → Bing, Litlyx, Resend, DeepL, IndexNow, link check, build status
-    schedule/              → scheduled publishing (one fixed morning, see DEPLOY.md)
-    seo/                   → the pre-publish checks
-  test/                    → unit tests named after the module they cover
-  test/integration/        → boots the built app and drives it over HTTP
-```
-
-The rule worth knowing: the logic lives in **pure modules** with no environment or network, each paired with a thin one that does the I/O. That is what lets the test suite run the interesting parts with no keys and no build.
+The portal lives in [admin-portal](https://github.com/suntan6z/admin-portal). It commits to this repository. Local mode expects the two checkouts to sit next to each other. Deployment notes are in that repo's `DEPLOY.md`.
 
 ## The form functions (`functions/`)
 
@@ -84,4 +56,4 @@ Dependency-free Node handlers for the contact form and newsletter signup, deploy
 
 ## Not in git
 
-`public/` and `resources/` are build output, `admin/node_modules`, `admin/build`, `admin/.state` and `admin/.env` are local. The repo holds source only.
+`public/` and `resources/` are build output. The repo holds source only.

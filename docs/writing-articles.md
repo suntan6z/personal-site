@@ -12,7 +12,7 @@ Then, in the editor:
 - **French and Italian** have their own tabs. **Draft from English** fills a tab with a DeepL translation for you to correct — file names, links and formatting are protected from the translator. Nothing is saved until you save it.
 - **Review changes** shows the exact commit — every file, every changed line — before you make it.
 - **Publish** runs the pre-publish checks (see [SEO](seo.md)). Problems that would damage the published page block it; suggestions never do. Save keeps it as a draft.
-- **Schedule** picks a day, not a time: the article goes live at 9:00 Paris time that morning, and the newsletter follows at 9:30. The day must be after today; to go live now, use Publish. Why only one moment: [`admin/DEPLOY.md`](../admin/DEPLOY.md).
+- **Schedule** picks a day, not a time: the article goes live at 9:00 Paris time that morning, and the newsletter follows at 9:30. The day must be after today; to go live now, use Publish. Why only one moment: the portal's `DEPLOY.md` in admin-portal.
 
 **Show it to someone first.** Under the editor, *Create a preview link* gives a private address that shows the article as it looks now, including text you have not saved yet, with no account needed. Nothing is published; the link works for 7 days, or until you press *Stop sharing* or make a new one (which replaces it). It is approximate in the same way the editor's Preview is: the live site is the reference.
 

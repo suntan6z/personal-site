@@ -31,7 +31,7 @@ lastmod: 2026-10-18
             <p style="color:var(--muted-foreground);line-height:1.7;max-width:22rem;margin:0 auto 0.5rem">Merci de m'avoir contacté. Je vous répondrai dès que possible — généralement sous quelques jours.</p>
             <p style="font-size:0.875rem;color:var(--muted-foreground)">Une confirmation a été envoyée à votre adresse e-mail.</p>
           </div>
-          <!-- Proof of work, started when a field is first focused (static/js/main.js, "ALTCHA").
+          <!-- Proof of work, started when a field is first focused (themes/trotter/static/js/main.js, "ALTCHA").
                Outside the form on purpose: inside it the widget would block submitting while it works. -->
           <altcha-widget data-for="contact-form" display="invisible" auto="off" hidden></altcha-widget>
           <script type="module" src="/js/altcha/altcha.min.js"></script>

@@ -1,7 +1,7 @@
 # Security
 
-This repository is a personal website (Hugo), its two form-handling functions
-(`functions/`) and the admin portal that edits it (`admin/`).
+This repository is a personal website (Hugo) and its two form-handling functions
+(`functions/`). The admin portal that edits it lives in admin-portal.
 
 ## Reporting a problem
 

@@ -1,0 +1,3 @@
+[submodule "themes/trotter"]
+	path = themes/trotter
+	url = https://github.com/suntan6z/trotter.git

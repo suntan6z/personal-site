@@ -3,8 +3,8 @@
  * Finds — and with --fix, removes — metadata in the site's images: EXIF
  * (camera, date, GPS position), XMP, IPTC, comments, appended secondary
  * images. Pixels are never re-encoded; see the module it uses,
- * admin/src/lib/server/content/image-metadata.ts, which the admin portal also
- * runs on every image it commits.
+ * scripts/image-metadata.ts. The portal keeps the same module and runs it on
+ * every image it commits.
  *
  *   node scripts/image-metadata.mjs            # report, exit 1 if anything found
  *   node scripts/image-metadata.mjs --fix      # clean every file in place
@@ -16,14 +16,14 @@
  *
  * Runs in CI (.github/workflows/hugo-build.yml); the Hugo build itself also
  * refuses to publish a photo that still carries metadata
- * (layouts/partials/image-metadata-guard.html).
+ * (themes/trotter/layouts/partials/image-metadata-guard.html).
  *
  * Needs Node 23.6+ (imports the TypeScript module directly).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { findMetadata, stripMetadata, jpegOrientation, imageKind } from '../admin/src/lib/server/content/image-metadata.ts';
+import { findMetadata, stripMetadata, jpegOrientation, imageKind } from './image-metadata.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);

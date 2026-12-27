@@ -13,4 +13,4 @@ Practical guides for running this site. The top-level [README](../README.md) exp
 - [SEO](seo.md) — meta tags, sitemap, pre-publish checks, IndexNow
 - [Deployment](deployment.md) — what ships where, and how to tell it worked
 
-The portal's own ops doc lives next to the portal, not here: [`admin/DEPLOY.md`](../admin/DEPLOY.md) — secrets, optional integration keys, the expiry to diarise, and the lockout ladder. [CLAUDE.md](../CLAUDE.md) is the architectural reference, written for whoever (or whatever) is editing the code.
+The portal's own ops doc lives in the admin-portal repository (`DEPLOY.md`) — secrets, optional integration keys, the expiry to diarise, and the lockout ladder. [CLAUDE.md](../CLAUDE.md) is the architectural reference, written for whoever (or whatever) is editing the code.

@@ -1,21 +1,20 @@
 name: CodeQL
 
-# The code worth scanning is the admin portal, the two form functions and the
-# site's own JavaScript. Content pushes (articles, photos) change none of it, so
-# they skip this; a weekly run still catches newly published query rules.
+# The code worth scanning is the two form functions and the theme JavaScript.
+# Content pushes (articles, photos) change none of it, so they skip this; a
+# weekly run still catches newly published query rules. The portal is scanned
+# in the admin-portal repository.
 on:
   push:
     branches: [main]
     paths:
-      - "admin/**"
       - "functions/**"
-      - "static/js/**"
+      - "themes/trotter/**"
       - ".github/workflows/codeql.yml"
   pull_request:
     paths:
-      - "admin/**"
       - "functions/**"
-      - "static/js/**"
+      - "themes/trotter/**"
   schedule:
     - cron: "17 5 * * 1"
 
@@ -30,6 +29,8 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - uses: github/codeql-action/init@v4
         with:

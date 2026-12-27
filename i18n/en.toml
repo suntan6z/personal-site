@@ -260,7 +260,7 @@ other = "en_US"
 [job_title]
 other = "Tech Advocate & Developer"
 
-# ── Now page (layouts/now/single.html) ───────────────────────────
+# ── Now page (themes/trotter/layouts/now/single.html) ───────────────────────────
 [now_heading]
 other = "What I'm up to now"
 [now_updated]
