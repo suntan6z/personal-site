@@ -15,6 +15,37 @@ const SUBJECT_LABELS = {
   other: 'Other',
 };
 
+// The confirmation goes to whatever address the form was given, so it carries
+// none of the sender's own words (a custom "other" subject, a name, the
+// message), only one of these fixed labels, in the form's language. Same
+// wording as the <select> on content/contact*.md.
+const CONFIRMATION_SUBJECTS = {
+  en: SUBJECT_LABELS,
+  fr: {
+    job: 'Offre d\'emploi',
+    collaboration: 'Collaboration',
+    feedback: 'Retour / Avis',
+    bug: 'Signaler un bug',
+    hello: 'Juste pour dire bonjour',
+    other: 'Autre',
+  },
+  it: {
+    job: 'Offerta di lavoro',
+    collaboration: 'Collaborazione',
+    feedback: 'Feedback',
+    bug: 'Segnalazione bug',
+    hello: 'Solo un saluto',
+    other: 'Altro',
+  },
+};
+
+/** The subject the confirmation shows: a fixed label, "other" for anything unknown. */
+export function confirmationSubject(subject, lang) {
+  const labels = CONFIRMATION_SUBJECTS[normalizeLang(lang)];
+  const key = String(subject).trim();
+  return Object.hasOwn(labels, key) ? labels[key] : labels.other;
+}
+
 // Generous for real names, small enough that nothing absurd reaches an inbox.
 const MAX_NAME = 80;
 const MAX_PHONE = 40;
@@ -49,7 +80,7 @@ export function subjectLine(subject, customSubject) {
     const custom = typeof customSubject === 'string' ? customSubject.trim().slice(0, MAX_SUBJECT) : '';
     return custom || SUBJECT_LABELS.other;
   }
-  return SUBJECT_LABELS[key] ?? key;
+  return Object.hasOwn(SUBJECT_LABELS, key) ? SUBJECT_LABELS[key] : key;
 }
 
 const esc = (s) =>
@@ -130,14 +161,11 @@ export async function handle(event) {
   // Best-effort: the submitter's confirmation email is a nice-to-have —
   // don't fail the whole request if only this part errors.
   //
-  // Values here are passed RAW (not esc()'d): the `form-confirmation-<lang>`
-  // templates uses double-brace `{{ }}`, which auto-escapes. Pre-escaping would
-  // double-escape. This is the opposite of the notification send above — each
-  // path is matched to its template's brace style.
+  // The subject is passed RAW (not esc()'d): the `form-confirmation-<lang>`
+  // templates use double-brace `{{ }}`, which auto-escapes. It is one of our
+  // own labels anyway, never the sender's text (see CONFIRMATION_SUBJECTS).
   // One template per language, chosen by the page the form was sent from.
   const lang = normalizeLang(body.lang);
-  const name = `${firstName} ${lastName}`;
-  const messagePreview = message.slice(0, 150) + (message.length > 150 ? '...' : '');
   await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -147,7 +175,7 @@ export async function handle(event) {
     body: JSON.stringify({
       from: 'Lorenzo Loconsole (Form submission) <contact@loconsole.eu>',
       to: [email],
-      template: { id: `form-confirmation-${lang}`, variables: { name, subject, message_preview: messagePreview } },
+      template: { id: `form-confirmation-${lang}`, variables: { subject: confirmationSubject(body.subject, lang) } },
     }),
   })
     .then((r) => {

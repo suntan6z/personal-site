@@ -5,8 +5,10 @@
 //   node templates/confirmation.js    writes templates/out/confirmation-<lang>.html
 //
 // Same rules as welcome.js: inline styles, tables, system fonts, nothing from a
-// third party. Unlike the welcome it carries Resend variables, in double braces
-// (Resend escapes them): {{name}}, {{subject}}, {{message_preview}}.
+// third party. Unlike the welcome it carries one Resend variable, in double
+// braces (Resend escapes it): {{subject}}, always one of contact.js's own
+// labels. Nothing the sender typed goes in: the address is theirs to choose,
+// so the email must not be a way to mail their words to someone else.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -19,9 +21,8 @@ const COPY = {
     preheader: 'I received your message and will reply personally.',
     hi: 'Hi',
     intro: 'Thank you for getting in touch. Your message reached me, and I will reply personally, usually within a few days.',
-    recap: 'What you sent me',
+    recap: 'Your message',
     subject: 'Subject',
-    message: 'Message',
     reply: 'There is no need to write again. If you want to add something, just reply to this email.',
     cta: 'Read the blog',
     privacy: 'Privacy policy',
@@ -34,9 +35,8 @@ const COPY = {
     preheader: 'J’ai bien reçu votre message et je vous répondrai personnellement.',
     hi: 'Bonjour',
     intro: 'Merci de m’avoir écrit. Votre message m’est bien parvenu, et je vous répondrai personnellement, en général sous quelques jours.',
-    recap: 'Ce que vous m’avez envoyé',
+    recap: 'Votre message',
     subject: 'Sujet',
-    message: 'Message',
     reply: 'Inutile de réécrire. Si vous souhaitez ajouter quelque chose, répondez simplement à cet e-mail.',
     cta: 'Lire le blog',
     privacy: 'Politique de confidentialité',
@@ -49,9 +49,8 @@ const COPY = {
     preheader: 'Ho ricevuto il tuo messaggio e ti risponderò di persona.',
     hi: 'Ciao',
     intro: 'Grazie per avermi scritto. Il tuo messaggio mi è arrivato e ti risponderò di persona, di solito entro qualche giorno.',
-    recap: 'Cosa mi hai inviato',
+    recap: 'Il tuo messaggio',
     subject: 'Oggetto',
-    message: 'Messaggio',
     reply: 'Non serve scrivere di nuovo. Se vuoi aggiungere qualcosa, rispondi semplicemente a questa email.',
     cta: 'Leggi il blog',
     privacy: 'Informativa sulla privacy',
@@ -90,12 +89,11 @@ export function renderConfirmation(lang) {
   </td></tr>
   <tr><td style="padding:16px 40px 0 40px">
     <h1 style="margin:0 0 24px 0;font-family:${SERIF};font-size:34px;line-height:1.2;font-weight:bold;color:#21242c">${esc(c.title)}</h1>
-    <p style="margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:26px;color:#21242c">${esc(c.hi)} {{name}},</p>
+    <p style="margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:26px;color:#21242c">${esc(c.hi)},</p>
     <p style="margin:0 0 24px 0;font-family:${SANS};font-size:16px;line-height:26px;color:#21242c">${esc(c.intro)}</p>
     <p style="margin:0 0 12px 0;font-family:${SERIF};font-size:20px;font-weight:bold;color:#21242c">${esc(c.recap)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px 20px;background-color:#f2e3e6;border-left:4px solid ${ACCENT};border-radius:0 8px 8px 0;font-family:${SANS};font-size:15px;line-height:24px;color:#21242c">
-      <strong>${esc(c.subject)}.</strong> {{subject}}<br>
-      <strong>${esc(c.message)}.</strong> {{message_preview}}
+      <strong>${esc(c.subject)}.</strong> {{subject}}
     </td></tr></table>
     <p style="margin:24px 0 0 0;font-family:${SANS};font-size:16px;line-height:26px;color:#21242c">${esc(c.reply)}</p>
   </td></tr>

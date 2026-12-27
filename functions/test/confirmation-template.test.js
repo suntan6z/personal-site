@@ -11,7 +11,7 @@ for (const lang of LANGS) {
 
   test(`${lang}: it keeps exactly the variables contact.js sends, in double braces`, () => {
     const vars = new Set([...html.matchAll(/\{\{\{?\s*(\w+)\s*\}?\}\}/g)].map((m) => m[1]));
-    assert.deepEqual([...vars].sort(), ['message_preview', 'name', 'subject']);
+    assert.deepEqual([...vars], ['subject']);
     assert.doesNotMatch(html, /\{\{\{/, 'double braces: Resend escapes, contact.js sends raw values');
   });
 

@@ -33,6 +33,11 @@ test('an unknown subject is passed through as written', () => {
   assert.equal(subjectLine('something-new', ''), 'something-new');
 });
 
+test('a subject named after an Object property is still just text', () => {
+  assert.equal(subjectLine('__proto__', ''), '__proto__');
+  assert.equal(subjectLine('constructor', ''), 'constructor');
+});
+
 const post = (body, headers) => sitePost(handle, body, headers);
 const valid = () => ({
   firstName: 'Li',
@@ -71,7 +76,41 @@ test('the notification carries the readable subject', async () => {
       const r = await post({ ...valid(), subject: 'other', customSubject: 'Your talk in Lyon' });
       assert.equal(r.statusCode, 200);
       assert.equal(sent[0].template.variables.subject, 'Your talk in Lyon');
-      assert.equal(sent[1].template.variables.subject, 'Your talk in Lyon');
+    },
+  );
+});
+
+test('the confirmation carries nothing the sender typed, only a fixed label', async () => {
+  const words = ['Buy cheap pills', 'Visit evil.example', 'Click here now', 'Winner'];
+  for (const [subject, lang, label] of [['other', 'en', 'Other'], ['job', 'fr', 'Offre d\'emploi'], ['bug', 'it', 'Segnalazione bug'], ['made-up', 'it', 'Altro'], ['__proto__', 'fr', 'Autre']]) {
+    const sent = [];
+    await withFetch(
+      async (url, init) => {
+        sent.push(JSON.parse(init.body));
+        return new Response('{}', { status: 200 });
+      },
+      async () => {
+        const r = await post({ ...valid(), subject, lang, firstName: words[0], lastName: words[1], customSubject: words[2], message: `${words[3]} `.repeat(20) });
+        assert.equal(r.statusCode, 200);
+        assert.deepEqual(sent[1].template.variables, { subject: label });
+        const confirmation = JSON.stringify(sent[1]);
+        for (const w of words) assert.ok(!confirmation.includes(w), w);
+      },
+    );
+  }
+});
+
+test('the notification to the site still carries the whole message', async () => {
+  const sent = [];
+  await withFetch(
+    async (url, init) => {
+      sent.push(JSON.parse(init.body));
+      return new Response('{}', { status: 200 });
+    },
+    async () => {
+      await post({ ...valid(), message: 'A real question <b>about</b> the talk. '.repeat(3) });
+      assert.match(sent[0].template.variables.message, /A real question &lt;b&gt;about&lt;\/b&gt; the talk/);
+      assert.equal(sent[0].template.variables.first_name, 'Li');
     },
   );
 });
